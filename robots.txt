@@ -8,4 +8,4 @@ Allow: /
 User-agent: Daumoa
 Allow: /
 
-Sitemap: https://w1th-church.vercel.app/sitemap.xml
+Sitemap: https://with-church.com/sitemap.xml

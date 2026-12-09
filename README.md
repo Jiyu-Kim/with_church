@@ -3,8 +3,8 @@
 경기 용인시 수지구 상현동에 위치한 **위드교회(W1th Church)** 공식 웹사이트입니다.
 빌드 도구 없이 HTML/CSS/Vanilla JS만으로 구성되어 있어 Vercel(정적 호스팅)에 그대로 배포됩니다.
 
-배포 URL: https://w1th-church.vercel.app/
-(이전 주소 https://jiyu-kim.github.io/with_church/ 도 당분간 유지)
+배포 URL: https://with-church.com/ (도메인: 카페24 구매, DNS → Vercel)
+(이전 주소 https://w1th-church.vercel.app/ , https://jiyu-kim.github.io/with_church/ 도 당분간 유지)
 
 ---
 
@@ -47,8 +47,8 @@
 업계 표준이고, 본 프로젝트도 그렇게 운영합니다.
 
 키 발급/제한 (각 콘솔에서 *반드시* 도메인 제한 설정해야 함):
-- **Naver Maps Client ID**: Naver Cloud Console → Maps Dynamic Map → "Web 서비스 URL" 에 `http://localhost:8000`, `https://w1th-church.vercel.app`, `https://jiyu-kim.github.io` 등록
-- **YouTube Data API v3 Key**: Google Cloud Console → API 키 → HTTP 리퍼러 제한 `http://localhost:8000/*`, `https://w1th-church.vercel.app/*`, `https://jiyu-kim.github.io/*`
+- **Naver Maps Client ID**: Naver Cloud Console → Maps Dynamic Map → "Web 서비스 URL" 에 `http://localhost:8000`, `https://with-church.com`, `https://w1th-church.vercel.app`, `https://jiyu-kim.github.io` 등록
+- **YouTube Data API v3 Key**: Google Cloud Console → API 키 → HTTP 리퍼러 제한 `http://localhost:8000/*`, `https://with-church.com/*`, `https://w1th-church.vercel.app/*`, `https://jiyu-kim.github.io/*`
 
 > ⚠️ **절대 커밋 금지**: Naver Maps 의 "Client Secret"(서버용). 본 사이트는 클라이언트 사이드만 사용하므로 Secret 자체가 필요 없습니다.
 
