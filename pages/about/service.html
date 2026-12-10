@@ -26,7 +26,7 @@
   <main>
     <section class="section">
       <div class="container">
-        <h1 id="service-title" class="page-title">예배 시간</h1>
+        <h1 id="service-title" class="page-title">예배시간</h1>
         <p class="page-subtitle">위드교회의 모든 예배는 누구나 환영합니다</p>
 
         <div id="service-table-wrap" class="service-table-wrap">
@@ -38,7 +38,43 @@
                 <th scope="col">장소</th>
               </tr>
             </thead>
-            <tbody id="service-rows"></tbody>
+            <tbody id="service-rows">
+              <tr>
+                <th scope="row">주일 예배</th>
+                <td data-label="시간" class="is-split">
+                  <div class="service-slots">
+                    <div class="service-slot"><span class="service-part">1부</span>주일 오전 8시 00분</div>
+                    <div class="service-slot"><span class="service-part">2부</span>주일 오전 11시 00분</div>
+                  </div>
+                </td>
+                <td data-label="장소">2층 본당</td>
+              </tr>
+              <tr>
+                <th scope="row">금요 철야 예배</th>
+                <td data-label="시간">금요일 오후 8시 30분</td>
+                <td data-label="장소">2층 본당</td>
+              </tr>
+              <tr>
+                <th scope="row">키즈 (1-5세)</th>
+                <td data-label="시간">주일 오전 9시 30분</td>
+                <td data-label="장소">1층 위드조이(노랑방)</td>
+              </tr>
+              <tr>
+                <th scope="row">칠드런 (6-10세)</th>
+                <td data-label="시간">주일 오전 9시 30분</td>
+                <td data-label="장소">1층 위드드림(핑크방)</td>
+              </tr>
+              <tr>
+                <th scope="row">틴즈 예배 (11-16세)</th>
+                <td data-label="시간">주일 오전 9시 30분</td>
+                <td data-label="장소">1층 위드러브(초록방)</td>
+              </tr>
+              <tr>
+                <th scope="row">유스 예배 (17-19세)</th>
+                <td data-label="시간">주일 오전 11시 00분</td>
+                <td data-label="장소">1층 위드드림(핑크방)</td>
+              </tr>
+            </tbody>
           </table>
         </div>
       </div>
@@ -48,6 +84,5 @@
   <footer id="site-footer" class="site-footer"></footer>
 
   <script src="../../assets/js/main.js"></script>
-  <script src="../../assets/js/service.js"></script>
 </body>
 </html>

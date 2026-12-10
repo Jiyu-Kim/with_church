@@ -1,11 +1,10 @@
 /* W1th Church — shared site JS
- * Handles: nav injection, footer injection, hamburger toggle,
- *          loading content from /content/*.txt, people parser, video helpers.
+ * Handles: nav injection, footer injection, hamburger toggle, video helpers.
  *
  * Pages live at varying depths (root, /pages/<area>/<page>.html).
  * Rather than hardcode "../" in every page, this script derives an absolute
- * site root from its OWN <script src> URL — all internal links and fetches
- * are then built relative to that root. So every page can include this same
+ * site root from its OWN <script src> URL — all internal links
+ * are built relative to that root. So every page can include this same
  * script with a relative path and Just Work.
  */
 (function () {
@@ -126,249 +125,26 @@
   }
 
   // ----- Footer -----
-  async function buildFooter() {
+  // Shared footer text for every page. Rendered with white-space: pre-wrap,
+  // so line breaks below show up as-is.
+  const FOOTER_TEXT = [
+    "교회 주소",
+    "경기 용인시 수지구 상현로11번길 26 단독상가",
+    "(현대성우 2차 아파트 안에 있는 단독상가입니다. 아파트 정문에서 경비실을 마주보고 오른쪽 길로 내려오시면 교회가 있습니다.)",
+    "※ 네이버 지도에서 ‘위드교회’ 검색 가능",
+    "",
+    "전화 : 0505-922-9191",
+    "",
+    "온라인 헌금 : 우리은행 1005-404-785623 위드교회",
+  ].join("\n");
+
+  function buildFooter() {
     const host = document.getElementById("site-footer");
     if (!host) return;
-    let text = "";
-    try {
-      const res = await fetch(url("content/footer.md"));
-      if (res.ok) text = await res.text();
-    } catch (e) {
-      console.warn("footer.md 로드 실패:", e);
-    }
     host.innerHTML = `
       <div class="container">
-        <div class="footer-content">${escapeHtml(text || "위드교회")}</div>
+        <div class="footer-content">${escapeHtml(FOOTER_TEXT)}</div>
         <div class="footer-meta">© ${new Date().getFullYear()} 위드교회 W1th Church</div>
-      </div>`;
-  }
-
-  // ----- Content loaders -----
-  // Whitelist of inline HTML tags allowed when allowHtml=true.
-  // Anything else is escaped, so authors can use <strong>/<em>/<u>/<br>/<a>
-  // safely without opening XSS holes in their .txt content.
-  const ALLOWED_TAGS = ["strong", "em", "b", "i", "u", "br", "a", "small", "mark"];
-
-  function safeHrefOrFallback(href) {
-    return /^(https?:|mailto:|tel:|\/|\.\.?\/|#)/i.test(href || "") ? href : "#";
-  }
-
-  function sanitizeHtml(s) {
-    const allowed = new Set(ALLOWED_TAGS);
-
-    // Step 1: Convert Markdown links [text](url) → <a href="url">text</a>
-    // so authors can use either Markdown or HTML for links. We do this BEFORE
-    // tag whitelisting so the resulting <a> still flows through validation.
-    let out = String(s).replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (_, text, href) => {
-      return `<a href="${href}">${text}</a>`;
-    });
-
-    // Step 2: Whitelist-filter HTML tags; escape anything not allowed.
-    out = out.replace(/<(\/)?([a-zA-Z][a-zA-Z0-9]*)([^>]*)>/g, (m, slash, tag, attrs) => {
-      const tagLc = tag.toLowerCase();
-      if (!allowed.has(tagLc)) return escapeHtml(m);
-      const isClose = slash === "/";
-      if (tagLc === "a") {
-        if (isClose) return "</a>";
-        const href = (attrs.match(/href\s*=\s*"([^"]*)"/i) || [])[1] || "";
-        return `<a href="${escapeHtml(safeHrefOrFallback(href))}" target="_blank" rel="noopener">`;
-      }
-      return `<${isClose ? "/" : ""}${tagLc}>`;
-    });
-
-    return out;
-  }
-
-  async function loadText(filename, targetId, { firstLineAsTitle = false, allowHtml = false, titleTargetId = null } = {}) {
-    const target = document.getElementById(targetId);
-    if (!target) return;
-    try {
-      const res = await fetch(url("content/" + filename));
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const raw = await res.text();
-      const lines = raw.replace(/\r\n/g, "\n").split("\n");
-      let title = null;
-      let body = raw;
-      if (firstLineAsTitle) {
-        // Pull the first non-empty line out as title
-        const idx = lines.findIndex((l) => l.trim() !== "");
-        if (idx >= 0) {
-          title = lines[idx].trim();
-          body = lines.slice(idx + 1).join("\n").replace(/^\n+/, "");
-        }
-      }
-      const renderedBody = allowHtml
-        ? sanitizeHtml(body).replace(/\n\n+/g, "</p><p>").replace(/\n/g, "<br />")
-        : escapeHtml(body).replace(/\n\n+/g, "</p><p>");
-      // If a separate titleTargetId is provided, route the title there so the
-      // caller can place an image (or anything else) next to the body.
-      const titleEl = titleTargetId ? document.getElementById(titleTargetId) : null;
-      if (title && titleEl) titleEl.textContent = title;
-      target.innerHTML =
-        (title && !titleEl ? `<h1 class="page-title">${escapeHtml(title)}</h1>` : "") +
-        `<div class="prose"><p>${renderedBody}</p></div>`;
-    } catch (e) {
-      target.innerHTML = `<p class="muted text-center">콘텐츠를 불러올 수 없습니다. 로컬에서 보시는 경우 <code>python3 -m http.server</code> 등 정적 서버로 실행해 주세요.</p>`;
-      console.warn(filename + " 로드 실패:", e);
-    }
-  }
-
-  // ----- Minimal Markdown loader -----
-  // Supports a small subset that fits this site's content:
-  //   #/##/### headings, paragraphs (separated by blank lines), **bold**,
-  //   *italic*, [text](url) links, single newlines as <br />.
-  // Everything else flows through escapeHtml. This is intentionally tiny —
-  // if more features are needed, swap in a real parser.
-  function renderMarkdown(raw) {
-    const lines = raw.replace(/\r\n/g, "\n").split("\n");
-    const blocks = [];
-    let para = [];
-    const flush = () => {
-      if (para.length === 0) return;
-      const inner = inlineMd(para.join("\n"));
-      blocks.push(`<p>${inner.replace(/\n/g, "<br />")}</p>`);
-      para = [];
-    };
-    for (const line of lines) {
-      const t = line.trim();
-      if (t === "") { flush(); continue; }
-      const h = /^(#{1,6})\s+(.+)$/.exec(t);
-      if (h) {
-        flush();
-        const level = Math.min(6, h[1].length + 1); // # → h2 (page already has h1)
-        blocks.push(`<h${level}>${inlineMd(h[2])}</h${level}>`);
-        continue;
-      }
-      para.push(line);
-    }
-    flush();
-    return blocks.join("\n");
-  }
-
-  function inlineMd(s) {
-    // 1) Convert markdown links first
-    let out = String(s).replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (_, text, href) => {
-      return `<a href="${escapeHtml(safeHrefOrFallback(href))}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
-    });
-    // 2) Bold / italic — escape any HTML in remaining text but preserve our inserted <a>
-    //    Strategy: temporarily protect the <a>…</a> spans, escape the rest, restore.
-    const placeholders = [];
-    out = out.replace(/<a [^>]*>[\s\S]*?<\/a>/g, (m) => {
-      placeholders.push(m);
-      return ` PH${placeholders.length - 1} `;
-    });
-    out = escapeHtml(out)
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/(^|[^*])\*([^*]+)\*(?!\*)/g, "$1<em>$2</em>");
-    out = out.replace(/ PH(\d+) /g, (_, i) => placeholders[Number(i)]);
-    return out;
-  }
-
-  async function loadMarkdown(filename, targetId) {
-    const target = document.getElementById(targetId);
-    if (!target) return;
-    try {
-      const res = await fetch(url("content/" + filename));
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const raw = await res.text();
-      target.innerHTML = renderMarkdown(raw);
-    } catch (e) {
-      target.innerHTML = `<p class="muted text-center">콘텐츠를 불러올 수 없습니다.</p>`;
-      console.warn(filename + " 로드 실패:", e);
-    }
-  }
-
-  // ----- People parser -----
-  // people.txt format (see PROMPT §4-3):
-  //   title (first non-empty line)
-  //   [blank line]
-  //   group header
-  //   [blank line]
-  //   person line  (2+ spaces between entries; each entry = "<name> <role>")
-  //   [blank lines]  → next group...
-  function parsePeople(raw) {
-    const lines = raw.replace(/\r\n/g, "\n").split("\n").map((l) => l.replace(/\s+$/g, ""));
-    let i = 0;
-    const skipBlanks = () => { while (i < lines.length && lines[i].trim() === "") i++; };
-
-    skipBlanks();
-    const title = (lines[i] || "섬기는 사람들").trim();
-    i++;
-
-    const groups = [];
-    while (i < lines.length) {
-      skipBlanks();
-      if (i >= lines.length) break;
-
-      const header = lines[i].trim();
-      i++;
-      skipBlanks();
-
-      const persons = [];
-      while (i < lines.length && lines[i].trim() !== "") {
-        const row = lines[i];
-        // 2+ spaces between entries; tabs OK
-        const entries = row.split(/\s{2,}|\t+/).map((s) => s.trim()).filter(Boolean);
-        entries.forEach((entry) => {
-          const parts = entry.split(/\s+/);
-          if (parts.length >= 2) {
-            const role = parts[parts.length - 1];
-            const name = parts.slice(0, -1).join(" ");
-            persons.push({ name, role });
-          } else {
-            persons.push({ name: entry, role: "" });
-          }
-        });
-        i++;
-      }
-      if (header) groups.push({ header, persons });
-    }
-    return { title, groups };
-  }
-
-  async function loadPeople(targetId) {
-    const target = document.getElementById(targetId);
-    if (!target) return;
-    try {
-      const res = await fetch(url("content/people.md"));
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const raw = await res.text();
-      const { title, groups } = parsePeople(raw);
-
-      const titleEl = document.getElementById("people-title");
-      if (titleEl) titleEl.textContent = title;
-
-      target.innerHTML = groups
-        .map((g) => {
-          const blocks = g.persons
-            .map((p) => personBlock(p))
-            .join("");
-          return `
-            <div class="people-group">
-              <h3>${escapeHtml(g.header)}</h3>
-              <div class="people-row">${blocks}</div>
-            </div>`;
-        })
-        .join("");
-    } catch (e) {
-      target.innerHTML = `<p class="muted text-center">사람 목록을 불러올 수 없습니다.</p>`;
-      console.warn("people.txt 로드 실패:", e);
-    }
-  }
-
-  function personBlock(person) {
-    const filename = `${person.name}_프로필_사진.jpeg`;
-    const src = url("src/people/" + encodeURIComponent(filename));
-    return `
-      <div class="person-card">
-        <div class="person-photo">
-          <img src="${src}" alt="${escapeHtml(person.name + " " + person.role)} 프로필 사진" loading="lazy"
-               onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'person-photo',innerHTML:'&#128100;'}))" />
-        </div>
-        <div class="person-info">
-          <div class="name">${escapeHtml(person.name)}</div>
-          <div class="role">${escapeHtml(person.role)}</div>
-        </div>
       </div>`;
   }
 
@@ -580,9 +356,6 @@
   // Expose helpers used by individual pages
   window.W1TH = {
     url,
-    loadText,
-    loadMarkdown,
-    loadPeople,
     embedPlaylist,
     embedLatestVideo,
     embedPlaylistGrid,
